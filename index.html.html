@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>wear.co — Prints that move.</title>
+<meta name="description" content="wear.co makes custom hoodies with animated, hand-printed graphics. Shop limited drops or build your own.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800;900&family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* ============================= TOKENS ============================= */
+:root{
+  --ink:        #0b0b10;
+  --ink-2:      #131319;
+  --panel:      #17171f;
+  --line:       rgba(255,255,255,.10);
+  --line-soft:  rgba(255,255,255,.06);
+  --paper:      #f3f1ea;
+  --paper-dim:  #cfccc3;
+  --violet:     #7c5cff;
+  --mint:       #00e5a0;
+  --coral:      #ff5d73;
+  --gold:       #f2b544;
+
+  --font-display: 'Unbounded', sans-serif;
+  --font-body:    'Inter', sans-serif;
+  --font-mono:    'Space Mono', monospace;
+
+  --container: 1180px;
+  --radius: 18px;
+  --ease: cubic-bezier(.16,.84,.32,1);
+}
+
+*,*::before,*::after{ box-sizing:border-box; }
+html{ scroll-behavior:smooth; }
+body{
+  margin:0;
+  background:var(--ink);
+  color:var(--paper);
+  font-family:var(--font-body);
+  font-size:16px;
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+img,svg{ display:block; max-width:100%; }
+a{ color:inherit; text-decoration:none; }
+button{ font-family:inherit; cursor:pointer; }
+ul{ list-style:none; margin:0; padding:0; }
+h1,h2,h3,h4{ margin:0; font-family:var(--font-display); font-weight:800; line-height:1.05; letter-spacing:-.01em; }
+p{ margin:0; }
+.wrap{ max-width:var(--container); margin:0 auto; padding:0 28px; }
+.mono{ font-family:var(--font-mono); }
+
+::selection{ background:var(--violet); color:#fff; }
+
+/* focus visibility */
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible{
+  outline:2px solid var(--mint);
+  outline-offset:3px;
+  border-radius:4px;
+}
+
+/* ============================= UTILITIES ============================= */
+.eyebrow{
+  font-family:var(--font-mono);
+  font-size:12px;
+  letter-spacing:.18em;
+  text-transform:uppercase;
+  color:var(--mint);
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+}
+.eyebrow::before{
+  content:"";
+  width:7px; height:7px; border-radius:50%;
+  background:var(--mint);
+  box-shadow:0 0 0 4px rgba(0,229,160,.15);
+}
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  padding:15px 26px;
+  border-radius:100px;
+  font-family:var(--font-mono);
+  font-size:13px;
+  letter-spacing:.04em;
+  text-transform:uppercase;
+  border:1px solid transparent;
+  transition:transform .35s var(--ease), background .3s, color .3s, border-color .3s;
+  white-space:nowrap;
+}
+.btn:active{ transform:scale(.96); }
+.btn-solid{ background:var(--paper); color:var(--ink); }
+.btn-solid:hover{ background:var(--mint); }
+.btn-ghost{ border-color:var(--line); color:var(--paper); }
+.btn-ghost:hover{ border-color:var(--paper); background:rgba(255,255,255,.05); }
+.btn-block{ width:100%; }
+
+.section-head{
+  display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between;
+  gap:20px; margin-bottom:48px;
+}
+.section-head h2{ font-size:clamp(32px,4.4vw,52px); }
+.section-tag{ max-width:340px; color:var(--paper-dim); font-size:15px; }
+
+section{ padding:120px 0; position:relative; }
+@media (max-width:720px){ section{ padding:80px 0; } }
+
+/* reveal-on-scroll */
+.reveal{ opacity:0; transform:translateY(28px); transition:opacity .8s var(--ease), transform .8s var(--ease); }
+.reveal.in-view{ opacity:1; transform:translateY(0); }
+
+@media (prefers-reduced-motion: reduce){
+  html{ scroll-behavior:auto; }
+  *{ animation-duration:.001s !important; animation-iteration-count:1 !important; transition-duration:.001s !important; }
+}
+
+/* ============================= NAV ============================= */
+.nav{
+  position:fixed; top:0; left:0; right:0; z-index:100;
+  padding:22px 0;
+  transition:padding .3s var(--ease), background .3s var(--ease), border-color .3s var(--ease);
+  border-bottom:1px solid transparent;
+}
+.nav.scrolled{
+  padding:14px 0;
+  background:rgba(11,11,16,.82);
+  backdrop-filter:blur(14px);
+  border-color:var(--line);
+}
+.nav .wrap{ display:flex; align-items:center; justify-content:space-between; gap:20px; }
+.logo{ font-family:var(--font-display); font-weight:900; font-size:21px; letter-spacing:-.02em; }
+.logo span{ color:var(--mint); }
+.nav-links{ display:flex; gap:36px; }
+.nav-links a{ font-size:14px; font-weight:500; color:var(--paper-dim); transition:color .25s; position:relative; }
+.nav-links a:hover{ color:var(--paper); }
+.nav-actions{ display:flex; align-items:center; gap:14px; }
+.icon-btn{
+  position:relative; display:inline-flex; align-items:center; justify-content:center;
+  width:42px; height:42px; border-radius:50%; border:1px solid var(--line);
+  background:transparent; color:var(--paper); transition:border-color .25s, background .25s;
+}
+.icon-btn:hover{ border-color:var(--paper); }
+.cart-count{
+  position:absolute; top:-5px; right:-5px;
+  background:var(--coral); color:#fff;
+  font-family:var(--font-mono); font-size:10px; font-weight:700;
+  width:18px; height:18px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+}
+.menu-toggle{ display:none; }
+
+@media (max-width:860px){
+  .nav-links{ display:none; }
+  .menu-toggle{ display:inline-flex; }
+}
+
+/* mobile drawer nav */
+.mobile-nav{
+  position:fixed; inset:0; z-index:120;
+  background:var(--ink-2);
+  display:flex; flex-direction:column;
+  padding:26px 28px;
+  transform:translateX(100%);
+  transition:transform .45s var(--ease);
+}
+.mobile-nav.open{ transform:translateX(0); }
+.mobile-nav .top-row{ display:flex; justify-content:space-between; align-items:center; margin-bottom:56px; }
+.mobile-nav a{ font-family:var(--font-display); font-size:34px; font-weight:800; padding:14px 0; border-bottom:1px solid var(--line-soft); }
+
+/* ============================= HERO ============================= */
+.hero{
+  padding:170px 0 100px;
+  position:relative;
+  overflow:hidden;
+}
+.hero-grid{
+  display:grid; grid-template-columns:1.05fr .95fr; gap:40px; align-items:center;
+}
+.hero h1{
+  font-size:clamp(46px,7.4vw,92px);
+  margin:22px 0 26px;
+}
+.hero h1 em{ font-style:normal; color:transparent; -webkit-text-stroke:1.5px var(--paper); }
+.hero-sub{ max-width:440px; color:var(--paper-dim); font-size:17px; margin-bottom:38px; }
+.hero-cta{ display:flex; gap:14px; flex-wrap:wrap; margin-bottom:46px; }
+.hero-meta{ display:flex; gap:34px; flex-wrap:wrap; }
+.hero-meta div{ font-family:var(--font-mono); font-size:12px; color:var(--paper-dim); }
+.hero-meta strong{ display:block; font-family:var(--font-display); font-size:22px; color:var(--paper); font-weight:700; margin-bottom:4px; }
+
+.hero-visual{ position:relative; display:flex; justify-content:center; }
+.hero-visual .print-icon{ width:min(100%,420px); filter:drop-shadow(0 40px 60px rgba(0,0,0,.55)); }
+.hero-orbit{
+  position:absolute; inset:-14% -6%;
+  border:1px dashed var(--line);
+  border-radius:50%;
+  animation:spin 40s linear infinite;
+}
+@keyframes spin{ to{ transform:rotate(360deg); } }
+.hero-badge{
+  position:absolute; top:6%; right:2%;
+  background:var(--paper); color:var(--ink);
+  font-family:var(--font-mono); font-size:11px; text-transform:uppercase; letter-spacing:.06em;
+  padding:10px 14px; border-radius:100px;
+  display:flex; align-items:center; gap:8px;
+  animation:float 5s ease-in-out infinite;
+}
+.hero-badge::before{ content:"●"; color:var(--coral); font-size:8px; }
+@keyframes float{ 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(-10px); } }
+
+@media (max-width:900px){
+  .hero-grid{ grid-template-columns:1fr; }
+  .hero-visual{ order:-1; }
+}
+
+/* ============================= MARQUEE ============================= */
+.marquee{
+  border-top:1px solid var(--line); border-bottom:1px solid var(--line);
+  overflow:hidden; padding:18px 0; white-space:nowrap;
+}
+.marquee-track{ display:inline-flex; animation:marquee 26s linear infinite; }
+.marquee span{
+  font-family:var(--font-display); font-weight:800; font-size:19px;
+  padding:0 26px; text-transform:uppercase; color:var(--paper-dim);
+  display:inline-flex; align-items:center; gap:26px;
+}
+.marquee span:nth-child(odd){ color:var(--paper); }
+.marquee em{ font-style:normal; color:var(--mint); font-size:10px; }
+@keyframes marquee{ from{ transform:translateX(0); } to{ transform:translateX(-50%); } }
+
+/* ============================= PRINT ICON (shared SVG hoodie w/ animated print) ============================= */
+.print-icon{ width:100%; aspect-ratio:320/380; }
+.print-icon .seam{ fill:none; stroke:var(--ink); stroke-width:3; stroke-linecap:round; opacity:.55; }
+.print-icon .outline{ fill:none; stroke:var(--paper); stroke-width:2.5; opacity:.9; }
+.print-icon .base{ transition:fill .4s; }
+.print-icon .swirl{ transform-origin:160px 190px; animation:swirl 16s linear infinite; }
+@keyframes swirl{ from{ transform:rotate(0deg) scale(1.5); } to{ transform:rotate(360deg) scale(1.5); } }
+
+/* pattern color keyframes — each drives 3 gradient stops for a "moving print" feel */
+@keyframes stopA1{ 0%,100%{ stop-color:#7c5cff; } 50%{ stop-color:#2c1f66; } }
+@keyframes stopB1{ 0%,100%{ stop-color:#00e5a0; } 50%{ stop-color:#7c5cff; } }
+@keyframes stopC1{ 0%,100%{ stop-color:#0b0b10; } 50%{ stop-color:#00e5a0; } }
+
+@keyframes stopA2{ 0%,100%{ stop-color:#00e5a0; } 50%{ stop-color:#0b5c46; } }
+@keyframes stopB2{ 0%,100%{ stop-color:#7c5cff; } 50%{ stop-color:#00e5a0; } }
+@keyframes stopC2{ 0%,100%{ stop-color:#f2b544; } 50%{ stop-color:#7c5cff; } }
+
+@keyframes stopA3{ 0%,100%{ stop-color:#ff5d73; } 50%{ stop-color:#3d0b14; } }
+@keyframes stopB3{ 0%,100%{ stop-color:#0b0b10; } 50%{ stop-color:#ff5d73; } }
+@keyframes stopC3{ 0%,100%{ stop-color:#f2b544; } 50%{ stop-color:#0b0b10; } }
+
+@keyframes stopA4{ 0%,100%{ stop-color:#cfd6e6; } 50%{ stop-color:#5a6a8a; } }
+@keyframes stopB4{ 0%,100%{ stop-color:#00e5a0; } 50%{ stop-color:#cfd6e6; } }
+@keyframes stopC4{ 0%,100%{ stop-color:#0b0b10; } 50%{ stop-color:#7c5cff; } }
+
+@keyframes stopA5{ 0%,100%{ stop-color:#f2b544; } 50%{ stop-color:#7a3a12; } }
+@keyframes stopB5{ 0%,100%{ stop-color:#ff5d73; } 50%{ stop-color:#f2b544; } }
+@keyframes stopC5{ 0%,100%{ stop-color:#7c5cff; } 50%{ stop-color:#ff5d73; } }
+
+@keyframes stopA6{ 0%,100%{ stop-color:#2c1f66; } 50%{ stop-color:#7c5cff; } }
+@keyframes stopB6{ 0%,100%{ stop-color:#0b0b10; } 50%{ stop-color:#2c1f66; } }
+@keyframes stopC6{ 0%,100%{ stop-color:#00e5a0; } 50%{ stop-color:#0b0b10; } }
+
+.pattern-nebula .sA{ animation:stopA1 9s ease-in-out infinite; }
+.pattern-nebula .sB{ animation:stopB1 9s ease-in-out infinite .6s; }
+.pattern-nebula .sC{ animation:stopC1 9s ease-in-out infinite 1.2s; }
+
+.pattern-circuit .sA{ animation:stopA2 8s ease-in-out infinite; }
+.pattern-circuit .sB{ animation:stopB2 8s ease-in-out infinite .5s; }
+.pattern-circuit .sC{ animation:stopC2 8s ease-in-out infinite 1s; }
+
+.pattern-glitch .sA{ animation:stopA3 6s ease-in-out infinite; }
+.pattern-glitch .sB{ animation:stopB3 6s ease-in-out infinite .4s; }
+.pattern-glitch .sC{ animation:stopC3 6s ease-in-out infinite .8s; }
+
+.pattern-chrome .sA{ animation:stopA4 10s ease-in-out infinite; }
+.pattern-chrome .sB{ animation:stopB4 10s ease-in-out infinite .7s; }
+.pattern-chrome .sC{ animation:stopC4 10s ease-in-out infinite 1.4s; }
+
+.pattern-bloom .sA{ animation:stopA5 9s ease-in-out infinite; }
+.pattern-bloom .sB{ animation:stopB5 9s ease-in-out infinite .6s; }
+.pattern-bloom .sC{ animation:stopC5 9s ease-in-out infinite 1.2s; }
+
+.pattern-void .sA{ animation:stopA6 11s ease-in-out infinite; }
+.pattern-void .sB{ animation:stopB6 11s ease-in-out infinite .8s; }
+.pattern-void .sC{ animation:stopC6 11s ease-in-out infinite 1.6s; }
+
+/* ============================= SHOP ============================= */
+.shop-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:26px; }
+.card{
+  background:var(--panel); border:1px solid var(--line); border-radius:var(--radius);
+  overflow:hidden; display:flex; flex-direction:column;
+  transition:transform .4s var(--ease), border-color .4s;
+}
+.card:hover{ transform:translateY(-6px); border-color:rgba(255,255,255,.25); }
+.card-visual{
+  position:relative; padding:34px 34px 0;
+  background:
+    radial-gradient(120% 100% at 50% 0%, rgba(255,255,255,.06), transparent 60%);
+  display:flex; justify-content:center;
+}
+.card-visual .print-icon{ width:70%; }
+.card-body{ padding:22px 24px 26px; border-top:1px solid var(--line); }
+.card-top{ display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:6px; }
+.card-body h3{ font-size:19px; font-weight:600; }
+.price{ font-family:var(--font-mono); font-size:15px; color:var(--mint); white-space:nowrap; }
+.card-desc{ color:var(--paper-dim); font-size:13.5px; margin-bottom:18px; }
+.card-controls{ display:flex; gap:10px; align-items:center; }
+.size-select{
+  flex:1; background:transparent; border:1px solid var(--line); color:var(--paper);
+  border-radius:100px; padding:11px 14px; font-family:var(--font-mono); font-size:12px;
+  appearance:none; -webkit-appearance:none;
+}
+.add-btn{
+  width:44px; height:44px; border-radius:50%; border:1px solid var(--paper);
+  background:var(--paper); color:var(--ink); font-size:19px; font-weight:700; flex:none;
+  transition:background .25s, transform .25s;
+}
+.add-btn:hover{ background:var(--mint); border-color:var(--mint); }
+.add-btn:active{ transform:scale(.9); }
+
+@media (max-width:900px){ .shop-grid{ grid-template-columns:repeat(2,1fr); } }
+@media (max-width:600px){ .shop-grid{ grid-template-columns:1fr; } }
+
+/* ============================= BUILD YOUR OWN ============================= */
+.build{ background:var(--ink-2); border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+.build-grid{ display:grid; grid-template-columns:.85fr 1.15fr; gap:60px; align-items:center; }
+.build-preview{
+  background:radial-gradient(120% 120% at 50% 20%, rgba(124,92,255,.14), transparent 60%), var(--panel);
+  border:1px solid var(--line); border-radius:24px; padding:44px;
+  display:flex; align-items:center; justify-content:center;
+  position:relative;
+}
+.build-preview .print-icon{ width:78%; }
+.build-price-tag{
+  position:absolute; bottom:22px; left:22px;
+  background:var(--paper); color:var(--ink); border-radius:14px;
+  padding:12px 16px; font-family:var(--font-mono);
+}
+.build-price-tag small{ display:block; font-size:10px; letter-spacing:.08em; text-transform:uppercase; opacity:.6; margin-bottom:2px; }
+.build-price-tag strong{ font-size:20px; }
+
+.field-group{ margin-bottom:30px; }
+.field-label{ font-family:var(--font-mono); font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--paper-dim); margin-bottom:14px; display:block; }
+.swatches{ display:flex; gap:12px; flex-wrap:wrap; }
+.swatch{
+  width:42px; height:42px; border-radius:50%; border:2px solid transparent; cursor:pointer;
+  position:relative; transition:transform .25s, border-color .25s;
+}
+.swatch:hover{ transform:scale(1.08); }
+.swatch.active{ border-color:var(--paper); }
+.swatch.active::after{
+  content:"✓"; position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  font-size:15px; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,.6);
+}
+.pattern-picks{ display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+.pattern-pick{
+  background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:12px 10px 10px;
+  cursor:pointer; text-align:center; transition:border-color .25s, transform .25s;
+}
+.pattern-pick:hover{ transform:translateY(-3px); }
+.pattern-pick.active{ border-color:var(--mint); }
+.pattern-pick .print-icon{ width:60%; margin:0 auto 8px; }
+.pattern-pick span{ font-family:var(--font-mono); font-size:11px; color:var(--paper-dim); text-transform:uppercase; }
+.pattern-pick.active span{ color:var(--paper); }
+
+.size-pills{ display:flex; gap:10px; flex-wrap:wrap; }
+.size-pill{
+  padding:10px 18px; border-radius:100px; border:1px solid var(--line); background:transparent; color:var(--paper);
+  font-family:var(--font-mono); font-size:13px; transition:all .25s;
+}
+.size-pill.active{ background:var(--paper); color:var(--ink); border-color:var(--paper); }
+
+@media (max-width:900px){ .build-grid{ grid-template-columns:1fr; } }
+
+/* ============================= PROCESS ============================= */
+.process-list{ display:grid; grid-template-columns:repeat(4,1fr); gap:24px; }
+.process-item{ border-top:1px solid var(--line); padding-top:22px; }
+.process-num{ font-family:var(--font-mono); color:var(--mint); font-size:13px; margin-bottom:26px; display:block; }
+.process-item h3{ font-size:20px; font-weight:600; margin-bottom:10px; }
+.process-item p{ color:var(--paper-dim); font-size:14px; }
+@media (max-width:900px){ .process-list{ grid-template-columns:repeat(2,1fr); } }
+@media (max-width:560px){ .process-list{ grid-template-columns:1fr; } }
+
+/* ============================= REVIEWS ============================= */
+.reviews-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:22px; }
+.review-card{ background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:28px; }
+.review-stars{ color:var(--gold); letter-spacing:2px; margin-bottom:16px; font-size:14px; }
+.review-card p{ font-size:15px; color:var(--paper); margin-bottom:20px; }
+.review-who{ display:flex; align-items:center; gap:12px; }
+.review-avatar{
+  width:38px; height:38px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-family:var(--font-display); font-weight:700; font-size:14px; color:var(--ink);
+}
+.review-who strong{ display:block; font-size:14px; }
+.review-who span{ font-family:var(--font-mono); font-size:12px; color:var(--paper-dim); }
+@media (max-width:900px){ .reviews-grid{ grid-template-columns:1fr; } }
+
+/* ============================= NEWSLETTER ============================= */
+.newsletter{
+  background:linear-gradient(135deg,#171126,var(--ink-2));
+  border:1px solid var(--line); border-radius:28px;
+  padding:64px; text-align:center;
+  position:relative; overflow:hidden;
+}
+.newsletter::before{
+  content:""; position:absolute; inset:0;
+  background:radial-gradient(circle at 20% 20%, rgba(124,92,255,.25), transparent 45%),
+             radial-gradient(circle at 80% 80%, rgba(0,229,160,.18), transparent 45%);
+  pointer-events:none;
+}
+.newsletter h2{ font-size:clamp(28px,4vw,42px); margin-bottom:14px; position:relative; }
+.newsletter p{ color:var(--paper-dim); max-width:440px; margin:0 auto 32px; position:relative; }
+.newsletter-form{ display:flex; gap:10px; max-width:420px; margin:0 auto; position:relative; }
+.newsletter-form input{
+  flex:1; background:rgba(255,255,255,.06); border:1px solid var(--line); color:var(--paper);
+  padding:15px 18px; border-radius:100px; font-family:var(--font-body); font-size:14px;
+}
+.newsletter-form input::placeholder{ color:var(--paper-dim); }
+.newsletter-note{ margin-top:14px; font-family:var(--font-mono); font-size:12px; color:var(--mint); min-height:16px; position:relative; }
+@media (max-width:600px){ .newsletter{ padding:40px 24px; } .newsletter-form{ flex-direction:column; } }
+
+/* ============================= FOOTER ============================= */
+footer{ padding:80px 0 40px; }
+.footer-grid{ display:grid; grid-template-columns:1.4fr 1fr 1fr 1fr; gap:40px; margin-bottom:60px; }
+.footer-brand p{ color:var(--paper-dim); font-size:14px; margin:16px 0 20px; max-width:260px; }
+.social-row{ display:flex; gap:12px; }
+.social-row a{
+  width:38px; height:38px; border-radius:50%; border:1px solid var(--line);
+  display:flex; align-items:center; justify-content:center; font-size:13px; transition:border-color .25s;
+}
+.social-row a:hover{ border-color:var(--paper); }
+.footer-col h4{ font-family:var(--font-mono); font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--paper-dim); margin-bottom:18px; }
+.footer-col li{ margin-bottom:12px; }
+.footer-col a{ font-size:14px; color:var(--paper-dim); transition:color .2s; }
+.footer-col a:hover{ color:var(--paper); }
+.footer-bottom{
+  border-top:1px solid var(--line); padding-top:26px;
+  display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px;
+  font-family:var(--font-mono); font-size:12px; color:var(--paper-dim);
+}
+@media (max-width:800px){ .footer-grid{ grid-template-columns:1fr 1fr; } }
+@media (max-width:480px){ .footer-grid{ grid-template-columns:1fr; } }
+
+/* ============================= CART DRAWER ============================= */
+.overlay{
+  position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:150;
+  opacity:0; pointer-events:none; transition:opacity .4s;
+}
+.overlay.open{ opacity:1; pointer-events:auto; }
+.cart-drawer{
+  position:fixed; top:0; right:0; bottom:0; z-index:160;
+  width:min(420px,92vw); background:var(--panel); border-left:1px solid var(--line);
+  display:flex; flex-direction:column;
+  transform:translateX(100%); transition:transform .45s var(--ease);
+}
+.cart-drawer.open{ transform:translateX(0); }
+.cart-head{ padding:26px 26px 20px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; }
+.cart-head h3{ font-size:20px; }
+.cart-close{ background:none; border:1px solid var(--line); width:36px; height:36px; border-radius:50%; color:var(--paper); font-size:16px; }
+.cart-items{ flex:1; overflow-y:auto; padding:10px 26px; }
+.cart-empty{ padding:60px 0; text-align:center; color:var(--paper-dim); }
+.cart-empty span{ font-size:34px; display:block; margin-bottom:14px; }
+.cart-item{ display:flex; gap:14px; padding:18px 0; border-bottom:1px solid var(--line-soft); }
+.cart-item-swatch{ width:56px; height:56px; border-radius:12px; flex:none; }
+.cart-item-info{ flex:1; }
+.cart-item-info h4{ font-size:14.5px; font-weight:600; margin-bottom:3px; }
+.cart-item-info span{ display:block; font-family:var(--font-mono); font-size:11.5px; color:var(--paper-dim); margin-bottom:8px; }
+.qty-row{ display:flex; align-items:center; gap:10px; }
+.qty-btn{ width:24px; height:24px; border-radius:50%; border:1px solid var(--line); background:transparent; color:var(--paper); font-size:13px; display:flex; align-items:center; justify-content:center; }
+.qty-val{ font-family:var(--font-mono); font-size:13px; min-width:14px; text-align:center; }
+.remove-btn{ margin-left:auto; font-family:var(--font-mono); font-size:11px; color:var(--coral); background:none; border:none; text-decoration:underline; }
+.cart-item-price{ font-family:var(--font-mono); font-size:13.5px; white-space:nowrap; }
+.cart-foot{ padding:22px 26px 28px; border-top:1px solid var(--line); }
+#paypal-button-container{ margin-bottom:4px; }
+.checkout-status{ text-align:center; font-size:11.5px; color:var(--paper-dim); margin-top:8px; }
+.checkout-success{
+  text-align:center; padding:22px 16px; border-radius:14px;
+  background:rgba(0,229,160,.1); border:1px solid rgba(0,229,160,.35);
+  color:var(--mint); font-size:13px; line-height:1.6;
+}
+.checkout-error{
+  text-align:center; padding:16px; border-radius:14px; margin-top:10px;
+  background:rgba(255,93,115,.1); border:1px solid rgba(255,93,115,.35);
+  color:var(--coral); font-size:12.5px;
+}
+.cart-subtotal{ display:flex; justify-content:space-between; margin-bottom:16px; font-family:var(--font-mono); font-size:14px; }
+.cart-subtotal strong{ font-size:18px; font-family:var(--font-display); }
+
+/* toast */
+.toast{
+  position:fixed; bottom:26px; left:50%; transform:translateX(-50%) translateY(20px);
+  background:var(--paper); color:var(--ink); padding:14px 22px; border-radius:100px;
+  font-family:var(--font-mono); font-size:13px; z-index:200;
+  opacity:0; pointer-events:none; transition:opacity .35s, transform .35s;
+  display:flex; align-items:center; gap:10px;
+}
+.toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+.toast::before{ content:"✓"; background:var(--mint); color:#0b0b10; width:18px; height:18px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; }
+
+/* ============================= TOON GALLERY ============================= */
+.toons{ background:var(--ink-2); border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+.toon-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:22px; }
+.toon{ background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; display:flex; flex-direction:column; transition:transform .4s var(--ease), border-color .4s; }
+.toon:hover{ transform:translateY(-6px); border-color:rgba(255,255,255,.25); }
+.toon-stage{ aspect-ratio:1/1; display:flex; align-items:center; justify-content:center; background:radial-gradient(90% 90% at 50% 30%, rgba(255,255,255,.07), transparent 70%); }
+.toon-stage svg{ width:74%; height:74%; overflow:visible; }
+.toon-body{ padding:18px 22px 22px; border-top:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.toon-body h3{ font-size:17px; font-weight:600; } .toon-body p{ color:var(--paper-dim); font-size:13px; margin-top:4px; }
+.toon-pick{ flex:none; background:transparent; padding:12px 18px; }
+.t-bounce{ animation:tBounce 1.6s ease-in-out infinite; transform-origin:100px 170px; }
+@keyframes tBounce{ 0%,100%{ transform:translateY(0) scale(1,1); } 40%{ transform:translateY(-34px) scale(.94,1.08); } 50%{ transform:translateY(-34px) scale(.94,1.08); } 90%{ transform:translateY(0) scale(1.1,.88); } }
+.t-float{ animation:tFloat 3.4s ease-in-out infinite; } @keyframes tFloat{ 0%,100%{ transform:translateY(0) rotate(-3deg); } 50%{ transform:translateY(-16px) rotate(3deg); } }
+.t-blink{ animation:tBlink 3.2s infinite; transform-origin:center; transform-box:fill-box; } @keyframes tBlink{ 0%,92%,100%{ transform:scaleY(1); } 95%{ transform:scaleY(.08); } }
+.t-flame{ animation:tFlame .9s ease-in-out infinite alternate; transform-origin:100px 175px; } @keyframes tFlame{ from{ transform:scale(1,1) skewX(-3deg); } to{ transform:scale(.93,1.1) skewX(4deg); } }
+.t-spin{ animation:tSpin 6s linear infinite; transform-origin:100px 100px; } @keyframes tSpin{ to{ transform:rotate(360deg); } }
+.t-shake{ animation:tShake 1.2s ease-in-out infinite; transform-origin:100px 170px; } @keyframes tShake{ 0%,100%{ transform:rotate(-5deg); } 50%{ transform:rotate(5deg); } }
+.t-wave{ animation:tWave 1s ease-in-out infinite alternate; transform-origin:150px 120px; transform-box:view-box; } @keyframes tWave{ from{ transform:rotate(-14deg); } to{ transform:rotate(18deg); } }
+.t-twinkle{ animation:tTw 1.6s ease-in-out infinite; transform-box:fill-box; transform-origin:center; } @keyframes tTw{ 0%,100%{ opacity:.25; transform:scale(.6); } 50%{ opacity:1; transform:scale(1.1); } }
+.t-rocket{ animation:tRocket 1.8s ease-in-out infinite; } @keyframes tRocket{ 0%,100%{ transform:translate(0,6px) rotate(-3deg); } 50%{ transform:translate(0,-12px) rotate(3deg); } }
+@media (max-width:900px){ .toon-grid{ grid-template-columns:repeat(2,1fr); } } @media (max-width:560px){ .toon-grid{ grid-template-columns:1fr; } }
+
+/* ============================= CUSTOM REQUEST ============================= */
+.req-grid{ display:grid; grid-template-columns:.9fr 1.1fr; gap:56px; align-items:start; }
+.req-preview{ position:sticky; top:100px; background:radial-gradient(120% 120% at 50% 20%, rgba(0,229,160,.1), transparent 60%), var(--panel); border:1px solid var(--line); border-radius:24px; padding:40px; text-align:center; }
+.req-preview .print-icon{ width:70%; margin:0 auto; }
+.req-preview small{ display:block; margin-top:16px; font-family:var(--font-mono); font-size:11px; color:var(--paper-dim); text-transform:uppercase; letter-spacing:.08em; }
+.req-form{ display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+.req-form .full{ grid-column:1/-1; }
+.req-form label{ display:grid; gap:8px; font-family:var(--font-mono); font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--paper-dim); }
+.req-form input,.req-form select,.req-form textarea{ background:rgba(255,255,255,.05); border:1px solid var(--line); color:var(--paper); border-radius:14px; padding:14px 16px; font:400 15px var(--font-body); text-transform:none; letter-spacing:0; width:100%; }
+.req-form textarea{ min-height:120px; resize:vertical; } .req-form select option{ color:#000; }
+.req-form input:focus-visible,.req-form textarea:focus-visible,.req-form select:focus-visible{ outline:2px solid var(--mint); }
+.req-note{ min-height:22px; font-family:var(--font-mono); font-size:12.5px; color:var(--mint); }
+.req-note.err{ color:var(--coral); }
+.req-list{ margin-top:6px; display:grid; gap:10px; }
+.req-item{ border:1px solid var(--line); border-radius:14px; padding:14px 16px; font-size:14px; background:var(--panel); } .req-item b{ font-family:var(--font-display); font-weight:600; }
+@media (max-width:900px){ .req-grid{ grid-template-columns:1fr; } .req-preview{ position:static; } .req-form{ grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+
+<!-- ============================= NAV ============================= -->
+<nav class="nav" id="nav">
+  <div class="wrap">
+    <a href="#top" class="logo">wear<span>.co</span></a>
+    <ul class="nav-links">
+      <li><a href="#shop">Shop</a></li>
+      <li><a href="#build">Build Your Own</a></li>
+      <li><a href="#request">Custom</a></li>
+      <li><a href="#process">Process</a></li>
+      <li><a href="#reviews">Reviews</a></li>
+    </ul>
+    <div class="nav-actions">
+      <button class="icon-btn" id="cartBtn" aria-label="Open cart">
+        🛍️<span class="cart-count" id="cartCount">0</span>
+      </button>
+      <button class="icon-btn menu-toggle" id="menuBtn" aria-label="Open menu">☰</button>
+    </div>
+  </div>
+</nav>
+
+<!-- mobile nav -->
+<div class="mobile-nav" id="mobileNav">
+  <div class="top-row">
+    <a href="#top" class="logo">wear<span>.co</span></a>
+    <button class="icon-btn" id="menuClose" aria-label="Close menu">✕</button>
+  </div>
+  <a href="#shop">Shop</a>
+  <a href="#build">Build Your Own</a>
+  <a href="#request">Custom request</a>
+  <a href="#process">Process</a>
+  <a href="#reviews">Reviews</a>
+</div>
+
+<div id="top"></div>
+
+<!-- ============================= HERO ============================= -->
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="eyebrow">Digital print studio — limited runs</span>
+      <h1>Prints that<br><em>move.</em></h1>
+      <p class="hero-sub">wear.co designs custom hoodies with animated graphic prints — every piece hand-pressed to order, no two batches identical. Pick a drop or build one from scratch.</p>
+      <div class="hero-cta">
+        <a href="#shop" class="btn btn-solid">Shop the drop</a>
+        <a href="#build" class="btn btn-ghost">Build your own →</a>
+      </div>
+      <div class="hero-meta">
+        <div><strong>04</strong>Days to ship</div>
+        <div><strong>1/60</strong>Pieces per run</div>
+        <div><strong>100%</strong>Hand-pressed</div>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <div class="hero-orbit"></div>
+      <span class="hero-badge">Live print — Nebula Drift</span>
+      <svg class="print-icon" id="heroIcon" viewBox="0 0 320 380" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <clipPath id="hoodClipHero"><path d="M110,40 C110,15 130,0 160,0 C190,0 210,15 210,40 L225,55 C260,60 285,90 290,130 L300,190 L270,200 L260,150 C258,140 250,135 245,140 L245,320 C245,345 225,360 200,360 L120,360 C95,360 75,345 75,320 L75,140 C70,135 62,140 60,150 L50,200 L20,190 L30,130 C35,90 60,60 95,55 Z"/></clipPath>
+          <linearGradient id="gradHero" x1="0" y1="0" x2="1" y2="1">
+            <stop class="sA" offset="0%" stop-color="#7c5cff"/>
+            <stop class="sB" offset="50%" stop-color="#00e5a0"/>
+            <stop class="sC" offset="100%" stop-color="#0b0b10"/>
+          </linearGradient>
+        </defs>
+        <g class="pattern-nebula">
+          <g clip-path="url(#hoodClipHero)">
+            <rect class="swirl" x="-160" y="-160" width="640" height="640" fill="url(#gradHero)"/>
+          </g>
+        </g>
+        <path class="outline" d="M110,40 C110,15 130,0 160,0 C190,0 210,15 210,40 L225,55 C260,60 285,90 290,130 L300,190 L270,200 L260,150 C258,140 250,135 245,140 L245,320 C245,345 225,360 200,360 L120,360 C95,360 75,345 75,320 L75,140 C70,135 62,140 60,150 L50,200 L20,190 L30,130 C35,90 60,60 95,55 Z"/>
+        <path class="seam" d="M118,150 C138,168 182,168 202,150"/>
+        <path class="seam" d="M140,42 L140,120 M180,42 L180,120"/>
+        <circle class="seam" cx="140" cy="128" r="4"/>
+        <circle class="seam" cx="180" cy="128" r="4"/>
+      </svg>
+    </div>
+  </div>
+</header>
+
+<!-- ============================= MARQUEE ============================= -->
+<div class="marquee">
+  <div class="marquee-track mono">
+    <span>Custom drops <em>●</em></span><span>Animated prints <em>●</em></span><span>Hand-pressed <em>●</em></span><span>Limited to 60 <em>●</em></span>
+    <span>Custom drops <em>●</em></span><span>Animated prints <em>●</em></span><span>Hand-pressed <em>●</em></span><span>Limited to 60 <em>●</em></span>
+  </div>
+</div>
+
+<!-- ============================= SHOP ============================= -->
+<section id="shop">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <h2>This week's drop</h2>
+      <p class="section-tag">Six prints, sixty pieces each. Once a size sells out in a run, it's gone for good.</p>
+    </div>
+    <div class="shop-grid" id="shopGrid"></div>
+  </div>
+</section>
+
+<!-- ============================= BUILD YOUR OWN ============================= -->
+<section id="build" class="build">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <h2>Build your own</h2>
+      <p class="section-tag">Pick a base, choose a print, lock a size. We hand-press it and ship within four days.</p>
+    </div>
+    <div class="build-grid">
+      <div class="build-preview reveal">
+        <svg class="print-icon" id="buildIcon" viewBox="0 0 320 380" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <clipPath id="hoodClipBuild"><path d="M110,40 C110,15 130,0 160,0 C190,0 210,15 210,40 L225,55 C260,60 285,90 290,130 L300,190 L270,200 L260,150 C258,140 250,135 245,140 L245,320 C245,345 225,360 200,360 L120,360 C95,360 75,345 75,320 L75,140 C70,135 62,140 60,150 L50,200 L20,190 L30,130 C35,90 60,60 95,55 Z"/></clipPath>
+            <linearGradient id="gradBuild" x1="0" y1="0" x2="1" y2="1">
+              <stop class="sA" offset="0%" stop-color="#7c5cff"/>
+              <stop class="sB" offset="50%" stop-color="#00e5a0"/>
+              <stop class="sC" offset="100%" stop-color="#0b0b10"/>
+            </linearGradient>
+          </defs>
+          <g class="pattern-nebula" id="buildPatternGroup">
+            <path class="base" id="buildBase" d="M110,40 C110,15 130,0 160,0 C190,0 210,15 210,40 L225,55 C260,60 285,90 290,130 L300,190 L270,200 L260,150 C258,140 250,135 245,140 L245,320 C245,345 225,360 200,360 L120,360 C95,360 75,345 75,320 L75,140 C70,135 62,140 60,150 L50,200 L20,190 L30,130 C35,90 60,60 95,55 Z" fill="#14141c"/>
+            <g clip-path="url(#hoodClipBuild)">
+              <rect class="swirl" x="95" y="150" width="130" height="115" rx="14" fill="url(#gradBuild)"/>
+            </g>
+          </g>
+          <path class="outline" d="M110,40 C110,15 130,0 160,0 C190,0 210,15 210,40 L225,55 C260,60 285,90 290,130 L300,190 L270,200 L260,150 C258,140 250,135 245,140 L245,320 C245,345 225,360 200,360 L120,360 C95,360 75,345 75,320 L75,140 C70,135 62,140 60,150 L50,200 L20,190 L30,130 C35,90 60,60 95,55 Z"/>
+          <path class="seam" d="M118,150 C138,168 182,168 202,150"/>
+          <path class="seam" d="M140,42 L140,120 M180,42 L180,120"/>
+          <circle class="seam" cx="140" cy="128" r="4"/>
+          <circle class="seam" cx="180" cy="128" r="4"/>
+        </svg>
+        <div class="build-price-tag">
+          <small>Your build</small>
+          <strong id="buildPrice">$118</strong>
+        </div>
+      </div>
+
+      <div class="reveal">
+        <div class="field-group">
+          <span class="field-label">01 — Base colour</span>
+          <div class="swatches" id="colorSwatches"></div>
+        </div>
+        <div class="field-group">
+          <span class="field-label">02 — Print</span>
+          <div class="pattern-picks" id="patternPicks"></div>
+        </div>
+        <div class="field-group">
+          <span class="field-label">03 — Size</span>
+          <div class="size-pills" id="sizePills"></div>
+        </div>
+        <button class="btn btn-solid btn-block" id="buildAddBtn">Add build to cart — <span id="buildAddPrice">$118</span></button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================= CUSTOM REQUEST ============================= -->
+<section id="request">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <h2>Drop your idea</h2>
+      <p class="section-tag">Tell us what print you want and what text goes on the hoodie. We reply with a mock-up before you pay anything.</p>
+    </div>
+    <div class="req-grid">
+      <div class="req-preview reveal">
+        <svg class="print-icon" id="reqIcon" viewBox="0 0 320 380" xmlns="http://www.w3.org/2000/svg" aria-label="Live preview of your hoodie text">
+          <path id="reqBase" d="M110,40 C110,15 130,0 160,0 C190,0 210,15 210,40 L225,55 C260,60 285,90 290,130 L300,190 L270,200 L260,150 C258,140 250,135 245,140 L245,320 C245,345 225,360 200,360 L120,360 C95,360 75,345 75,320 L75,140 C70,135 62,140 60,150 L50,200 L20,190 L30,130 C35,90 60,60 95,55 Z" fill="#14141c"/>
+          <path class="outline" d="M110,40 C110,15 130,0 160,0 C190,0 210,15 210,40 L225,55 C260,60 285,90 290,130 L300,190 L270,200 L260,150 C258,140 250,135 245,140 L245,320 C245,345 225,360 200,360 L120,360 C95,360 75,345 75,320 L75,140 C70,135 62,140 60,150 L50,200 L20,190 L30,130 C35,90 60,60 95,55 Z"/>
+          <path class="seam" d="M118,150 C138,168 182,168 202,150"/><path class="seam" d="M140,42 L140,120 M180,42 L180,120"/>
+                    <text id="reqText" x="160" y="290" text-anchor="middle" font-family="Unbounded, sans-serif" font-weight="800" font-size="22" fill="#f3f1ea"></text>
+        </svg>
+        <small>Preview only: your final mock-up comes from our artists</small>
+      </div>
+      <form class="req-form reveal" id="reqForm" novalidate>
+        <label class="full">Your name<input id="rqName" autocomplete="name" required></label>
+        <label class="full">Email<input id="rqEmail" type="email" autocomplete="email" required></label>
+        <label>Print style<input id="rqStyle" maxlength="40" placeholder="e.g. anime, retro, abstract"></label>
+        <label>Hoodie colour
+          <select id="rqColor"><option value="#14141c">Ink Black</option><option value="#c9c3b8">Stone</option><option value="#4b5a45">Moss</option><option value="#5a2331">Blood</option></select></label>
+        <label class="full">Text on the hoodie<input id="rqText" maxlength="24" placeholder="e.g. NIGHT OWL CLUB"></label>
+        <label>Text position
+          <select id="rqPos"><option>Chest</option><option>Back</option><option>Sleeve</option></select></label>
+        <label>Size
+          <select id="rqSize"><option>S</option><option selected>M</option><option>L</option><option>XL</option><option>2XL</option></select></label>
+        <label class="full">Describe the print you want<textarea id="rqIdea" placeholder="Characters, colours, mood, anything we should know. Reference ideas welcome."></textarea></label>
+        <div class="full"><button class="btn btn-solid btn-block" type="submit">Send my idea</button></div>
+        <div class="req-note full" id="reqNote" role="status"></div>
+        <div class="req-list full" id="reqList"></div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- ============================= PROCESS ============================= -->
+<section id="process">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <h2>How it's made</h2>
+      <p class="section-tag">Every print is motion-tested before it ever touches fabric.</p>
+    </div>
+    <div class="process-list">
+      <div class="process-item reveal"><span class="process-num mono">01</span><h3>Sketch the print</h3><p>Our in-house artists rough out the graphic by hand before it goes digital.</p></div>
+      <div class="process-item reveal"><span class="process-num mono">02</span><h3>Animate the motion</h3><p>We test how the print shifts and breathes across the fabric before locking it in.</p></div>
+      <div class="process-item reveal"><span class="process-num mono">03</span><h3>Hand-press on demand</h3><p>Nothing is pre-made. Your build gets pressed only after you order it.</p></div>
+      <div class="process-item reveal"><span class="process-num mono">04</span><h3>Ship in four days</h3><p>Packed flat, tagged, and shipped from our Karachi print floor.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================= REVIEWS ============================= -->
+<section id="reviews">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <h2>From the runs</h2>
+      <p class="section-tag">Sixty pieces a drop means most of what you read below is already sold out.</p>
+    </div>
+    <div class="reviews-grid" id="reviewsGrid"></div>
+  </div>
+</section>
+
+<!-- ============================= NEWSLETTER ============================= -->
+<section id="newsletter-section">
+  <div class="wrap">
+    <div class="newsletter reveal">
+      <h2>First look at new prints</h2>
+      <p>Every drop is capped at 60 pieces per print. Get the alert before it's live — no spam, just prints.</p>
+      <form class="newsletter-form" id="newsletterForm">
+        <input type="email" required placeholder="you@email.com" id="newsletterEmail">
+        <button class="btn btn-solid" type="submit">Notify me</button>
+      </form>
+      <div class="newsletter-note" id="newsletterNote"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================= FOOTER ============================= -->
+<footer>
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a href="#top" class="logo">wear<span>.co</span></a>
+        <p>Custom hoodies with animated, hand-printed graphics. Designed and pressed in limited runs.</p>
+        <div class="social-row">
+          <a href="#" aria-label="Instagram">IG</a>
+          <a href="#" aria-label="TikTok">TT</a>
+          <a href="#" aria-label="X">X</a>
+        </div>
+      </div>
+      <div class="footer-col">
+        <h4>Shop</h4>
+        <ul>
+          <li><a href="#shop">This week's drop</a></li>
+          <li><a href="#build">Build your own</a></li>
+          <li><a href="#">Size guide</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Studio</h4>
+        <ul>
+          <li><a href="#process">Our process</a></li>
+          <li><a href="#reviews">Reviews</a></li>
+          <li><a href="#">About</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Help</h4>
+        <ul>
+          <li><a href="#">Shipping</a></li>
+          <li><a href="#">Returns</a></li>
+          <li><a href="#">Contact</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 wear.co — all prints limited to 60 pieces.</span>
+      <span>Karachi, Pakistan</span>
+    </div>
+  </div>
+</footer>
+
+<!-- ============================= CART DRAWER ============================= -->
+<div class="overlay" id="overlay"></div>
+<aside class="cart-drawer" id="cartDrawer" aria-label="Shopping cart">
+  <div class="cart-head">
+    <h3>Your cart</h3>
+    <button class="cart-close" id="cartClose" aria-label="Close cart">✕</button>
+  </div>
+  <div class="cart-items" id="cartItems"></div>
+  <div class="cart-foot">
+    <div class="cart-subtotal"><span>Subtotal</span><strong id="cartSubtotal">$0</strong></div>
+    <div id="checkoutArea">
+      <button class="btn btn-solid btn-block" id="checkoutBtn">Checkout with PayPal</button>
+    </div>
+  </div>
+</aside>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================= CONFIG ============================= */
+/* Fill these in after deploying the backend (see /backend/README.md)   */
+const CONFIG = {
+  API_BASE_URL: 'https://YOUR-BACKEND-URL.vercel.app', // <- your deployed backend's URL, no trailing slash
+  PAYPAL_CLIENT_ID: 'YOUR_PAYPAL_CLIENT_ID',            // <- from developer.paypal.com > My Apps & Credentials
+};
+function checkoutIsConfigured(){
+  return !CONFIG.API_BASE_URL.includes('YOUR-BACKEND') && !CONFIG.PAYPAL_CLIENT_ID.includes('YOUR_PAYPAL');
+}
+
+/* ============================= DATA ============================= */
+const PATTERNS = {
+  nebula:  { label:'Nebula Drift', class:'pattern-nebula' },
+  circuit: { label:'Circuit Bloom', class:'pattern-circuit' },
+  glitch:  { label:'Glitch Static', class:'pattern-glitch' },
+  chrome:  { label:'Liquid Chrome', class:'pattern-chrome' },
+  bloom:   { label:'Ash Bloom', class:'pattern-bloom' },
+  void:    { label:'Void Pulse', class:'pattern-void' },
+};
+
+const PRODUCTS = [
+  { id:'p1', name:'Nebula Drift', pattern:'nebula', price:128, base:'#14141c', baseName:'Ink Black', desc:'Allover violet-to-mint wash that shifts like slow-moving gas.' },
+  { id:'p2', name:'Circuit Bloom', pattern:'circuit', price:118, base:'#14141c', baseName:'Ink Black', desc:'Mint and gold traces pulsing across a chest patch print.' },
+  { id:'p3', name:'Glitch Static', pattern:'glitch', price:132, base:'#14141c', baseName:'Ink Black', desc:'Coral static that flickers between frames, never settling.' },
+  { id:'p4', name:'Liquid Chrome', pattern:'chrome', price:124, base:'#4b5a45', baseName:'Moss', desc:'Cool chrome tones rippling like liquid metal on moss cotton.' },
+  { id:'p5', name:'Ash Bloom', pattern:'bloom', price:118, base:'#c9c3b8', baseName:'Stone', desc:'Warm gold-to-coral bloom, printed on undyed stone fleece.' },
+  { id:'p6', name:'Void Pulse', pattern:'void', price:138, base:'#14141c', baseName:'Ink Black', desc:'Deep violet pulse fading in and out of near-black.' },
+];
+
+const COLORS = [
+  { id:'ink', name:'Ink Black', hex:'#14141c' },
+  { id:'stone', name:'Stone', hex:'#c9c3b8' },
+  { id:'moss', name:'Moss', hex:'#4b5a45' },
+  { id:'blood', name:'Blood', hex:'#5a2331' },
+];
+
+const SIZES = ['S','M','L','XL','2XL'];
+
+const REVIEWS = [
+  { name:'Areeb K.', handle:'@areeb.k', text:'The print actually looks like it moves under different light. Got so many questions at the gym.', color:'#7c5cff' },
+  { name:'Fatima R.', handle:'@fatimar', text:"Ordered Ash Bloom, sold out the next day. Glad I didn't sleep on it — quality is heavier than I expected.", color:'#00e5a0' },
+  { name:'Danish M.', handle:'@danishm', text:'Built my own with Circuit Bloom on moss. Shipped in three days, fit true to size.', color:'#ff5d73' },
+];
+
+/* ============================= SVG HELPERS ============================= */
+const HOOD_PATH = "M110,40 C110,15 130,0 160,0 C190,0 210,15 210,40 L225,55 C260,60 285,90 290,130 L300,190 L270,200 L260,150 C258,140 250,135 245,140 L245,320 C245,345 225,360 200,360 L120,360 C95,360 75,345 75,320 L75,140 C70,135 62,140 60,150 L50,200 L20,190 L30,130 C35,90 60,60 95,55 Z";
+
+function printIconSVG(uid, patternClass, baseColor, patch){
+  const clipId = 'clip-'+uid;
+  const gradId = 'grad-'+uid;
+  const rect = patch
+    ? `<rect class="swirl" x="95" y="150" width="130" height="115" rx="14" fill="url(#${gradId})"/>`
+    : `<rect class="swirl" x="-160" y="-160" width="640" height="640" fill="url(#${gradId})"/>`;
+  return `
+  <svg class="print-icon" viewBox="0 0 320 380" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <clipPath id="${clipId}"><path d="${HOOD_PATH}"/></clipPath>
+      <linearGradient id="${gradId}" x1="0" y1="0" x2="1" y2="1">
+        <stop class="sA" offset="0%" stop-color="#7c5cff"/>
+        <stop class="sB" offset="50%" stop-color="#00e5a0"/>
+        <stop class="sC" offset="100%" stop-color="#0b0b10"/>
+      </linearGradient>
+    </defs>
+    <g class="${patternClass}">
+      <path class="base" d="${HOOD_PATH}" fill="${baseColor}"/>
+      <g clip-path="url(#${clipId})">${rect}</g>
+    </g>
+    <path class="outline" d="${HOOD_PATH}"/>
+    <path class="seam" d="M118,150 C138,168 182,168 202,150"/>
+    <path class="seam" d="M140,42 L140,120 M180,42 L180,120"/>
+    <circle class="seam" cx="140" cy="128" r="4"/>
+    <circle class="seam" cx="180" cy="128" r="4"/>
+  </svg>`;
+}
+
+/* ============================= RENDER: SHOP ============================= */
+const shopGrid = document.getElementById('shopGrid');
+PRODUCTS.forEach(p => {
+  const card = document.createElement('div');
+  card.className = 'card reveal';
+  card.innerHTML = `
+    <div class="card-visual">${printIconSVG('shop-'+p.id, PATTERNS[p.pattern].class, p.base, true)}</div>
+    <div class="card-body">
+      <div class="card-top"><h3>${p.name}</h3><span class="price mono">$${p.price}</span></div>
+      <p class="card-desc">${p.desc} <br><span class="mono" style="font-size:11.5px;opacity:.6">${p.baseName}</span></p>
+      <div class="card-controls">
+        <select class="size-select" aria-label="Size for ${p.name}">
+          ${SIZES.map(s=>`<option value="${s}">${s}</option>`).join('')}
+        </select>
+        <button class="add-btn" aria-label="Add ${p.name} to cart">+</button>
+      </div>
+    </div>`;
+  const sizeSelect = card.querySelector('.size-select');
+  card.querySelector('.add-btn').addEventListener('click', () => {
+    addToCart({
+      id: p.id+'-'+sizeSelect.value,
+      type: 'shop',
+      productId: p.id,
+      size: sizeSelect.value,
+      name: p.name,
+      detail: `${p.baseName} · Size ${sizeSelect.value}`,
+      price: p.price,
+      color: p.base,
+    });
+  });
+  shopGrid.appendChild(card);
+});
+
+/* ============================= RENDER: REVIEWS ============================= */
+const reviewsGrid = document.getElementById('reviewsGrid');
+REVIEWS.forEach(r => {
+  const el = document.createElement('div');
+  el.className = 'review-card reveal';
+  el.innerHTML = `
+    <div class="review-stars">★★★★★</div>
+    <p>"${r.text}"</p>
+    <div class="review-who">
+      <div class="review-avatar" style="background:${r.color}">${r.name[0]}</div>
+      <div><strong>${r.name}</strong><span>${r.handle}</span></div>
+    </div>`;
+  reviewsGrid.appendChild(el);
+});
+
+/* ============================= BUILD YOUR OWN ============================= */
+let buildState = { color: COLORS[0], pattern: 'nebula', size: 'M' };
+
+const colorSwatches = document.getElementById('colorSwatches');
+COLORS.forEach(c => {
+  const b = document.createElement('button');
+  b.className = 'swatch' + (c.id===buildState.color.id ? ' active' : '');
+  b.style.background = c.hex;
+  b.setAttribute('aria-label', c.name);
+  b.dataset.id = c.id;
+  b.addEventListener('click', () => {
+    buildState.color = c;
+    document.querySelectorAll('#colorSwatches .swatch').forEach(s=>s.classList.remove('active'));
+    b.classList.add('active');
+    updateBuildPreview();
+  });
+  colorSwatches.appendChild(b);
+});
+
+const patternPicks = document.getElementById('patternPicks');
+Object.entries(PATTERNS).forEach(([key,val]) => {
+  const b = document.createElement('button');
+  b.className = 'pattern-pick' + (key===buildState.pattern ? ' active' : '');
+  b.innerHTML = printIconSVG('pick-'+key, val.class, '#14141c', true) + `<span>${val.label}</span>`;
+  b.addEventListener('click', () => {
+    buildState.pattern = key;
+    document.querySelectorAll('.pattern-pick').forEach(s=>s.classList.remove('active'));
+    b.classList.add('active');
+    updateBuildPreview();
+  });
+  patternPicks.appendChild(b);
+});
+
+const sizePills = document.getElementById('sizePills');
+SIZES.forEach(s => {
+  const b = document.createElement('button');
+  b.className = 'size-pill' + (s===buildState.size ? ' active' : '');
+  b.textContent = s;
+  b.addEventListener('click', () => {
+    buildState.size = s;
+    document.querySelectorAll('.size-pill').forEach(p=>p.classList.remove('active'));
+    b.classList.add('active');
+    updateBuildPrice();
+  });
+  sizePills.appendChild(b);
+});
+
+const buildBase = document.getElementById('buildBase');
+const buildPatternGroup = document.getElementById('buildPatternGroup');
+const buildPriceEl = document.getElementById('buildPrice');
+const buildAddPriceEl = document.getElementById('buildAddPrice');
+const heroBadge = document.querySelector('.hero-badge');
+
+function currentBuildPrice(){
+  let p = 108;
+  if(['glitch','void'].includes(buildState.pattern)) p += 14;
+  else if(['circuit','chrome'].includes(buildState.pattern)) p += 8;
+  if(buildState.size === 'XL') p += 4;
+  if(buildState.size === '2XL') p += 8;
+  return p;
+}
+function updateBuildPrice(){
+  const p = currentBuildPrice();
+  buildPriceEl.textContent = '$'+p;
+  buildAddPriceEl.textContent = '$'+p;
+}
+function updateBuildPreview(){
+  buildBase.setAttribute('fill', buildState.color.hex);
+  buildPatternGroup.className.baseVal = PATTERNS[buildState.pattern].class;
+  updateBuildPrice();
+}
+updateBuildPrice();
+
+document.getElementById('buildAddBtn').addEventListener('click', () => {
+  const price = currentBuildPrice();
+  addToCart({
+    id: 'build-'+buildState.color.id+'-'+buildState.pattern+'-'+buildState.size+'-'+Date.now(),
+    type: 'build',
+    pattern: buildState.pattern,
+    size: buildState.size,
+    name: PATTERNS[buildState.pattern].label + ' Build',
+    detail: `${buildState.color.name} · Size ${buildState.size}`,
+    price: price,
+    color: buildState.color.hex,
+  });
+});
+
+/* ============================= CART ============================= */
+let cart = [];
+const cartItemsEl = document.getElementById('cartItems');
+const cartCountEl = document.getElementById('cartCount');
+const cartSubtotalEl = document.getElementById('cartSubtotal');
+const overlay = document.getElementById('overlay');
+const cartDrawer = document.getElementById('cartDrawer');
+
+function addToCart(item){
+  const existing = cart.find(c => c.id === item.id);
+  if(existing){ existing.qty += 1; }
+  else { cart.push({...item, qty:1}); }
+  renderCart();
+  if(!document.getElementById('checkoutBtn')) resetCheckoutArea();
+  showToast(`Added "${item.name}" to cart`);
+}
+
+function renderCart(){
+  const totalQty = cart.reduce((n,c)=>n+c.qty,0);
+  cartCountEl.textContent = totalQty;
+
+  if(cart.length === 0){
+    cartItemsEl.innerHTML = `<div class="cart-empty"><span>🧺</span>Your cart is empty.<br>Go find a print you like.</div>`;
+  } else {
+    cartItemsEl.innerHTML = cart.map(c => `
+      <div class="cart-item">
+        <div class="cart-item-swatch" style="background:${c.color}"></div>
+        <div class="cart-item-info">
+          <h4>${c.name}</h4>
+          <span>${c.detail}</span>
+          <div class="qty-row">
+            <button class="qty-btn" data-action="dec" data-id="${c.id}">−</button>
+            <span class="qty-val">${c.qty}</span>
+            <button class="qty-btn" data-action="inc" data-id="${c.id}">+</button>
+            <button class="remove-btn" data-action="remove" data-id="${c.id}">Remove</button>
+          </div>
+        </div>
+        <div class="cart-item-price mono">$${c.price * c.qty}</div>
+      </div>`).join('');
+  }
+
+  const subtotal = cart.reduce((n,c)=>n + c.price*c.qty, 0);
+  cartSubtotalEl.textContent = '$'+subtotal;
+}
+renderCart();
+
+cartItemsEl.addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-action]');
+  if(!btn) return;
+  const { action, id } = btn.dataset;
+  const item = cart.find(c => c.id === id);
+  if(!item) return;
+  if(action==='inc') item.qty += 1;
+  if(action==='dec') item.qty = Math.max(1, item.qty-1);
+  if(action==='remove') cart = cart.filter(c => c.id !== id);
+  renderCart();
+});
+
+function openCart(){ overlay.classList.add('open'); cartDrawer.classList.add('open'); }
+function closeCart(){ overlay.classList.remove('open'); cartDrawer.classList.remove('open'); }
+document.getElementById('cartBtn').addEventListener('click', openCart);
+document.getElementById('cartClose').addEventListener('click', closeCart);
+overlay.addEventListener('click', closeCart);
+/* ============================= PAYPAL CHECKOUT ============================= */
+const checkoutArea = document.getElementById('checkoutArea');
+let paypalSDKLoaded = false;
+
+function resetCheckoutArea(){
+  checkoutArea.innerHTML = `<button class="btn btn-solid btn-block" id="checkoutBtn">Checkout with PayPal</button>`;
+  document.getElementById('checkoutBtn').addEventListener('click', startCheckout);
+}
+
+function loadPaypalSDK(){
+  return new Promise((resolve, reject) => {
+    if(paypalSDKLoaded && window.paypal){ resolve(); return; }
+    const s = document.createElement('script');
+    s.src = `https://www.paypal.com/sdk/js?client-id=${encodeURIComponent(CONFIG.PAYPAL_CLIENT_ID)}&currency=USD`;
+    s.onload = () => { paypalSDKLoaded = true; resolve(); };
+    s.onerror = () => reject(new Error('Failed to load the PayPal SDK — check your client ID.'));
+    document.body.appendChild(s);
+  });
+}
+
+async function startCheckout(){
+  if(cart.length === 0){ showToast('Your cart is empty'); return; }
+  if(!checkoutIsConfigured()){
+    showToast('Add your backend URL + PayPal client ID in CONFIG first');
+    return;
+  }
+  checkoutArea.innerHTML = `<div id="paypal-button-container"></div><div class="checkout-status mono" id="checkoutStatus">Loading PayPal…</div>`;
+  try{
+    await loadPaypalSDK();
+    document.getElementById('checkoutStatus').textContent = '';
+    renderPaypalButtons();
+  }catch(err){
+    checkoutArea.innerHTML = `<div class="checkout-error">${err.message}</div>`;
+    setTimeout(resetCheckoutArea, 3000);
+  }
+}
+
+function renderPaypalButtons(){
+  window.paypal.Buttons({
+    style: { layout:'vertical', color:'gold', shape:'pill', label:'paypal' },
+
+    createOrder: async () => {
+      const items = cart.map(c => ({ type:c.type, productId:c.productId, pattern:c.pattern, size:c.size, qty:c.qty }));
+      const res = await fetch(`${CONFIG.API_BASE_URL}/api/create-order`, {
+        method:'POST',
+        headers:{ 'Content-Type':'application/json' },
+        body: JSON.stringify({ items }),
+      });
+      const data = await res.json();
+      if(!res.ok) throw new Error(data.error || 'Could not start checkout');
+      return data.id;
+    },
+
+    onApprove: async (data) => {
+      document.getElementById('checkoutStatus').textContent = 'Confirming payment…';
+      const res = await fetch(`${CONFIG.API_BASE_URL}/api/capture-order`, {
+        method:'POST',
+        headers:{ 'Content-Type':'application/json' },
+        body: JSON.stringify({ orderID: data.orderID }),
+      });
+      const result = await res.json();
+      if(res.ok && result.status === 'COMPLETED'){
+        cart = [];
+        renderCart();
+        checkoutArea.innerHTML = `<div class="checkout-success">Payment complete — thank you.<br>PayPal has emailed you a receipt.</div>`;
+        showToast('Payment successful');
+      }else{
+        checkoutArea.innerHTML = `<div class="checkout-error">Payment could not be confirmed. Please try again.</div>`;
+        setTimeout(resetCheckoutArea, 3000);
+      }
+    },
+
+    onCancel: () => {
+      showToast('Checkout cancelled');
+      resetCheckoutArea();
+    },
+
+    onError: (err) => {
+      console.error(err);
+      checkoutArea.innerHTML = `<div class="checkout-error">Something went wrong with PayPal. Please try again.</div>`;
+      setTimeout(resetCheckoutArea, 3000);
+    },
+  }).render('#paypal-button-container');
+}
+
+document.getElementById('checkoutBtn').addEventListener('click', startCheckout);
+
+/* toast */
+const toastEl = document.getElementById('toast');
+let toastTimer;
+function showToast(msg){
+  clearTimeout(toastTimer);
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  toastTimer = setTimeout(()=>toastEl.classList.remove('show'), 2600);
+}
+
+/* ============================= NEWSLETTER ============================= */
+document.getElementById('newsletterForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const email = document.getElementById('newsletterEmail').value;
+  const note = document.getElementById('newsletterNote');
+  note.textContent = `You're on the list — we'll email ${email} before the next drop.`;
+  e.target.reset();
+});
+
+/* ============================= NAV BEHAVIOUR ============================= */
+const navEl = document.getElementById('nav');
+window.addEventListener('scroll', () => {
+  navEl.classList.toggle('scrolled', window.scrollY > 30);
+});
+
+const menuBtn = document.getElementById('menuBtn');
+const menuClose = document.getElementById('menuClose');
+const mobileNav = document.getElementById('mobileNav');
+menuBtn.addEventListener('click', () => mobileNav.classList.add('open'));
+menuClose.addEventListener('click', () => mobileNav.classList.remove('open'));
+mobileNav.querySelectorAll('a').forEach(a => a.addEventListener('click', () => mobileNav.classList.remove('open')));
+
+/* ============================= SCROLL REVEAL ============================= */
+const revealEls = document.querySelectorAll('.reveal');
+const io = new IntersectionObserver((entries) => {
+  entries.forEach(en => { if(en.isIntersecting){ en.target.classList.add('in-view'); io.unobserve(en.target); } });
+}, { threshold:.15 });
+revealEls.forEach(el => io.observe(el));
+
+/* hero badge cycles through pattern names for atmosphere */
+const badgeNames = Object.values(PATTERNS).map(p=>p.label);
+let badgeIdx = 0;
+setInterval(() => {
+  badgeIdx = (badgeIdx+1) % badgeNames.length;
+  if(heroBadge) heroBadge.textContent = 'Live print — ' + badgeNames[badgeIdx];
+}, 4000);
+
+/* ============================= TOONS + CUSTOM REQUEST ============================= */
+const rq = id => document.getElementById(id);
+function updateReqPreview(){
+  rq('reqBase').setAttribute('fill', rq('rqColor').value);
+  const light = ['#c9c3b8'].includes(rq('rqColor').value);
+  const t = rq('reqText');
+  t.textContent = rq('rqText').value.toUpperCase();
+  t.setAttribute('fill', light ? '#0b0b10' : '#f3f1ea');
+  const pos = rq('rqPos').value;
+  t.setAttribute('y', pos==='Chest' ? 300 : pos==='Back' ? 120 : 215);
+  t.setAttribute('font-size', rq('rqText').value.length > 14 ? 15 : 22);
+}
+['rqColor','rqText','rqPos','rqStyle'].forEach(id => rq(id).addEventListener('input', updateReqPreview));
+const reqKey = 'wearco_requests';
+function loadReqs(){ try{ return JSON.parse(localStorage.getItem(reqKey)||'[]'); }catch(e){ return []; } }
+function saveReqs(a){ try{ localStorage.setItem(reqKey, JSON.stringify(a)); }catch(e){} }
+function esc(x){ return String(x).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function renderReqs(){
+  const a = loadReqs();
+  rq('reqList').innerHTML = a.slice(-3).reverse().map(r => `<div class="req-item"><b>${esc(r.style)}</b> · ${esc(r.pos)} text: &ldquo;${esc(r.text||'none')}&rdquo; · ${esc(r.size)}<br><span class="mono" style="font-size:11.5px;opacity:.6">Saved on this device</span></div>`).join('');
+}
+rq('reqForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const note = rq('reqNote'); note.classList.remove('err');
+  const name = rq('rqName').value.trim(), email = rq('rqEmail').value.trim();
+  if(!name || !/^\S+@\S+\.\S+$/.test(email)){ note.classList.add('err'); note.textContent = 'Please add your name and a valid email.'; return; }
+  if(!rq('rqStyle').value && !rq('rqIdea').value.trim()){ note.classList.add('err'); note.textContent = 'Tell us the print style or describe the print you want.'; return; }
+    const data = { name, email, style: rq('rqStyle').value.trim() || 'Not specified', color: rq('rqColor').options[rq('rqColor').selectedIndex].text,
+    text: rq('rqText').value.trim(), pos: rq('rqPos').value, size: rq('rqSize').value, idea: rq('rqIdea').value.trim(), at: new Date().toISOString() };
+  const all = loadReqs(); all.push(data); saveReqs(all);
+  let sent = false;
+  if(checkoutIsConfigured()){
+    try{ const r = await fetch(`${CONFIG.API_BASE_URL}/api/custom-request`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(data) }); sent = r.ok; }catch(err){}
+  }
+  note.textContent = sent ? `Thanks ${name.split(' ')[0]}! We got your idea and will email ${email} with a mock-up.` : `Thanks ${name.split(' ')[0]}! Your idea is saved on this device. (Store owner: connect the form to your backend or email to receive requests.)`;
+  renderReqs();
+  e.target.reset(); updateReqPreview();
+});
+renderReqs(); updateReqPreview();
+</script>
+</body>
+</html>
